@@ -162,7 +162,7 @@ struct exynos_camera_preset exynos_camera_presets_smdk4x12[] = {
 			.full_video_snap_supported = 0,
 
 			.recording_size = "1280x720",
-			.recording_size_values = "1280x720,640x480",
+			.recording_size_values = "1920x1080,1280x720,640x480",
 			.recording_format = "yuv420sp",
 
 			.focus_mode = "auto",
@@ -1427,11 +1427,16 @@ int exynos_camera_params_apply(struct exynos_camera *exynos_camera, int force)
 
 			sscanf(k, "%dx%d", &w, &h);
 
-			// Look for same aspect ratio
-			if ((recording_width * h) / recording_height == w) {
+			if (w == recording_width && h == recording_height) {
 				preview_width = w;
 				preview_height = h;
 				break;
+			}
+
+			// Fallback: first entry with same aspect ratio
+			if (preview_width == 0 && (recording_width * h) / recording_height == w) {
+				preview_width = w;
+				preview_height = h;
 			}
 
 			k = strchr(k, ',');
@@ -1494,8 +1499,11 @@ int exynos_camera_params_apply(struct exynos_camera *exynos_camera, int force)
 
 	// Switching modes
 
+	int sensor_mode_changed = 0;
+
 	if (camera_sensor_mode != exynos_camera->camera_sensor_mode) {
 		exynos_camera->camera_sensor_mode = camera_sensor_mode;
+		sensor_mode_changed = 1;
 		rc = exynos_v4l2_s_ctrl(exynos_camera, 0, V4L2_CID_CAMERA_SENSOR_MODE, camera_sensor_mode);
 		if (rc < 0)
 			ALOGE("%s: Unable to set sensor mode", __func__);
@@ -2162,22 +2170,24 @@ pasm_mode:
 		else
 			image_stabilization = ANTI_SHAKE_OFF;
 
-		if (image_stabilization != exynos_camera->image_stabilization || force) {
+		if (image_stabilization != exynos_camera->image_stabilization ||
+		    (image_stabilization && sensor_mode_changed) || force) {
 			exynos_camera->image_stabilization = image_stabilization;
 #ifdef EXYNOS_M9MO
 			/*
 			 * The M9MO's optical stabilizer, as Samsung's HAL drives it
 			 * (setImageStabilizermode, setOISmode): m9mo_init() only boots
 			 * the OIS, IMAGE_STABILIZER starts or stops it and
-			 * IS_OIS_MODE picks the still mode. ANTI_SHAKE, used before,
-			 * is not the OIS on the M9MO: it switches the AE program to
-			 * Samsung's anti-shake one (EP_MODE 0x0E), over the PASM one.
-			 * TODO: IS_OIS_MODE movie while recording.
+			 * IS_OIS_MODE picks the still or movie mode. ANTI_SHAKE,
+			 * used before, is not the OIS on the M9MO: it switches the
+			 * AE program to Samsung's anti-shake one (EP_MODE 0x0E),
+			 * over the PASM one.
 			 */
 			rc = exynos_v4l2_s_ctrl(exynos_camera, 0, V4L2_CID_CAMERA_IMAGE_STABILIZER,
 				image_stabilization ? V4L2_IMAGE_STABILIZER_OIS : V4L2_IMAGE_STABILIZER_OFF);
 			if (rc >= 0 && image_stabilization)
-				rc = exynos_v4l2_s_ctrl(exynos_camera, 0, V4L2_CID_CAMERA_IS_OIS_MODE, V4L2_IS_OIS_STILL);
+				rc = exynos_v4l2_s_ctrl(exynos_camera, 0, V4L2_CID_CAMERA_IS_OIS_MODE,
+					camera_sensor_mode == SENSOR_MOVIE ? V4L2_IS_OIS_MOVIE : V4L2_IS_OIS_STILL);
 #else
 			rc = exynos_v4l2_s_ctrl(exynos_camera, 0, V4L2_CID_CAMERA_ANTI_SHAKE, image_stabilization);
 #endif
