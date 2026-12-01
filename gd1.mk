@@ -21,7 +21,8 @@ PRODUCT_COPY_FILES += \
 # Input: the shutter and zoom lever. The camera and gallery apps tell the
 # lever's fast stage by scan codes 545/546; keep them on another model.
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/keylayout/gpio-keys.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gpio-keys.kl
+    $(LOCAL_PATH)/keylayout/gpio-keys.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gpio-keys.kl \
+    $(LOCAL_PATH)/keylayout/gpio-keys.kcm:$(TARGET_COPY_OUT_VENDOR)/usr/keychars/gpio-keys.kcm
 
 # HIDL (includes the radio HAL)
 DEVICE_MANIFEST_FILE := $(LOCAL_PATH)/manifest.xml

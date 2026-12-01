@@ -1,0 +1,16 @@
+# Galaxy Camera (GC100) gpio-keys character map.
+#
+# The zoom lever maps to ZOOM_IN / ZOOM_OUT in gpio-keys.kl so camera and
+# gallery apps can drive the 21x optical zoom (including slow/fast stages).
+# Outside apps that handle ZOOM_IN / ZOOM_OUT, AOSP's PhoneWindowManager
+# dispatchUnhandledKey() falls back to VOLUME_UP / VOLUME_DOWN.
+
+type SPECIAL_FUNCTION
+
+key ZOOM_IN {
+    base: fallback VOLUME_UP
+}
+
+key ZOOM_OUT {
+    base: fallback VOLUME_DOWN
+}
